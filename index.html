@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pool Thermal Model v3.0 — FPH Heat Recovery Scenario Planner</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0a1628;color:#e0e8f0;min-height:100vh;font-size:13px}
+.hdr{background:linear-gradient(135deg,#0d2137,#132d46);padding:20px 24px 16px;border-bottom:1px solid #1a3a5c}
+.hdr h1{font-size:20px;font-weight:800;color:#4fc3f7;display:inline}.hdr .ver{font-size:12px;color:#5a7a94;margin-left:12px}
+.hdr .inf{font-size:11px;color:#4a6a84;margin-top:4px}
+.bdg{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.bdg span{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px}
+.lay{display:flex;min-height:calc(100vh - 100px)}
+.sb{width:310px;background:#0d1b2a;border-right:1px solid #1a3050;padding:14px;overflow-y:auto;flex-shrink:0}
+.mn{flex:1;padding:20px;overflow-y:auto}
+.sec{margin-bottom:14px}.sec-t{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;padding-bottom:3px}
+.rw{display:flex;align-items:center;gap:5px;margin-bottom:6px}
+.rw label{flex:1;font-size:11px;color:#c8d6e5;min-width:120px}
+.rw input,.rw select{width:65px;padding:3px 5px;background:#1a2332;border:1px solid #2d3f55;border-radius:4px;color:#4fc3f7;font-size:12px;text-align:right;font-family:monospace}
+.rw select{width:auto;text-align:left}.rw .u{font-size:10px;color:#6a7b8d;min-width:28px}
+.tg{display:flex;align-items:center;gap:6px;margin-bottom:6px;cursor:pointer}
+.tg-tr{width:34px;height:18px;border-radius:9px;position:relative;transition:background .2s}
+.tg-tr.on{background:#00897b}.tg-tr.off{background:#2d3f55}
+.tg-th{width:14px;height:14px;border-radius:7px;background:#fff;position:absolute;top:2px;transition:left .2s}
+.tg-tr.on .tg-th{left:18px}.tg-tr.off .tg-th{left:2px}
+.tg label{font-size:11px;color:#c8d6e5;cursor:pointer}
+.dm{opacity:.35;pointer-events:none}.ht{font-size:9px;color:#4a6070;line-height:1.3;margin-bottom:6px}
+.kps{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.kp{background:#0d1b2a;border-radius:8px;padding:12px 14px}
+.kp .kl{font-size:9px;color:#5a7a94;text-transform:uppercase;letter-spacing:.8px}
+.kp .kv{font-size:20px;font-weight:800;font-family:monospace;margin-top:2px}
+.kp .ks{font-size:8px;color:#4a6070;margin-top:1px}
+.sbar{background:#0d1b2a;border-radius:8px;padding:10px;margin-bottom:14px;border:1px solid #1a3050}
+.sbar .st{font-size:10px;color:#5a7a94;margin-bottom:5px;text-transform:uppercase;letter-spacing:1px}
+.btr{display:flex;height:22px;border-radius:4px;overflow:hidden}
+.bsg{display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#000;transition:width .3s}
+.tabs{display:flex;gap:2px;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:6px 14px;font-size:11px;background:transparent;border:1px solid transparent;border-radius:6px;color:#5a7a94;cursor:pointer}
+.tab.act{background:#1a3050;border-color:#2d4a6a;color:#4fc3f7;font-weight:700}
+.crd{background:#0d1b2a;border-radius:8px;padding:14px;border:1px solid #1a3050;margin-bottom:14px}
+.crd h3{font-size:12px;font-weight:700;color:#c8d6e5;margin-bottom:10px}
+.crd .csub{font-size:10px;color:#5a7a94;margin-bottom:10px}
+.nts{background:#132d46;border-radius:8px;padding:14px;margin-top:14px;border:1px solid #1a4060;font-size:11px;color:#a0b8cc;line-height:1.5}
+.nts h3{font-weight:700;color:#4fc3f7;margin-bottom:6px;font-size:12px}
+.nts p{margin-bottom:5px}
+table{width:100%;border-collapse:collapse;font-size:10px}
+th{padding:4px 6px;text-align:right;color:#5a7a94;font-weight:600;font-size:9px;border-bottom:2px solid #2d4a6a}
+td{padding:4px 6px;text-align:right;border-bottom:1px solid #1a2a3a}
+tr.is{background:#0d2137}tr.os{opacity:.4}
+.fcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;background:#0a1628;border-radius:6px;padding:10px}
+.fc{text-align:center;padding:6px;border-radius:6px}
+.fc .fl{font-size:9px;color:#5a7a94;text-transform:uppercase}.fc .fv{font-size:18px;font-weight:800;font-family:monospace}.fc .fr{font-size:8px;color:#4a6070}
+.ctrlbar{background:#0d1b2a;border-radius:8px;padding:10px;margin-bottom:10px;border:1px solid #1a3050;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ctrlbar span{font-size:10px;color:#5a7a94}
+.ctrlbar select,.ctrlbar input{padding:2px 5px;background:#1a2332;border:1px solid #2d3f55;border-radius:4px;color:#4fc3f7;font-size:11px}
+.uwind{display:flex;height:18px;margin-top:3px;border-radius:3px;overflow:hidden}
+.uwind div{flex:1;display:flex;align-items:center;justify-content:center;font-size:7px;border-right:1px solid #0a1628}
+.sbcards{display:grid;gap:6px;margin-top:10px}
+.sbc{text-align:center;padding:6px;background:#0d1b2a;border-radius:6px;border:1px solid #1a3050}
+.sbc .sm{font-size:11px;font-weight:700;color:#c8d6e5}.sbc .sv{font-size:14px;font-weight:800;font-family:monospace}.sbc .ss{font-size:8px;color:#5a7a94}
+canvas{max-height:320px}
+@media(max-width:900px){.lay{flex-direction:column}.sb{width:100%;max-height:35vh}.kps{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}}
+</style>
+</head>
+<body>
+<div class="hdr"><h1>POOL THERMAL MODEL</h1><span class="ver">v3.0 — Scenario Planner</span><div class="inf" id="hInf"></div><div class="bdg" id="hBdg"></div></div>
+<div class="lay"><div class="sb" id="sb"></div><div class="mn"><div class="kps" id="kps"></div><div class="sbar" id="sbar"></div><div class="tabs" id="tabs"></div><div id="ca"></div><div class="nts" id="nts"></div></div></div>
+<script>
+const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],DY=[31,28,31,30,31,30,31,31,30,31,30,31];
+const CL={Jan:[29,65,7,2.2,37],Feb:[34,58,8,3.2,43],Mar:[43,45,9,4.8,53],Apr:[50,35,9,5.8,61],May:[59,30,8,6.8,72],Jun:[69,22,7,7.8,83],Jul:[78,18,6,7.5,93],Aug:[76,19,6,6.7,90],Sep:[65,24,6,5.5,79],Oct:[52,35,7,3.8,64],Nov:[39,52,7,2.5,48],Dec:[30,65,7,1.9,37]};
+function sP(t){const c=(t-32)*5/9;return .6105*Math.exp(17.27*c/(c+237.3))*.2953}
+
+let P={poolLength:32,poolWidth:15,avgDepth:5.5,waterTempF:88,offSeasonTempF:50,coverPct:85,coverRValue:8,shellInsulR:15,windExposure:"moderate",
+fphEnabled:true,ashp1Tons:5,ashp2Tons:3.5,ashpDesuperPct:100,fphAcSavingsPct:30,wshpEnabled:false,wshpTons:5,wshpToPoolPct:80,
+woodEnabled:false,woodBoilerBtu:150000,woodBoilerHrsDay:0,gasEnabled:true,elecRate:.11,gasDthRate:11,gasHeaterEff:82,woodCordCost:250,
+pumpHP:1.5,pumpHrsDay:12,pumpVS:true,poolSeasonStart:4,poolSeasonEnd:9,solarCoverGain:false,darkShell:true,
+profileMonth:6,useStartHr:16,useEndHr:21,nightSetbackEnabled:false,nightSetbackTemp:80};
+let aTab="balance",ch={};
+
+function cM(){
+const{poolLength:L,poolWidth:W,avgDepth:D,waterTempF:TW,coverPct:CP,coverRValue:CR,shellInsulR:SR,windExposure:WE,fphEnabled:FE,ashp1Tons:A1,ashp2Tons:A2,ashpDesuperPct:ADP,fphAcSavingsPct:FASP,wshpEnabled:WSE,wshpTons:WT,wshpToPoolPct:WTP,woodEnabled:WDE,woodBoilerBtu:WBB,woodBoilerHrsDay:WBH,gasEnabled:GE,elecRate:ER,gasDthRate:GDR,gasHeaterEff:GHE,woodCordCost:WCC,pumpHP:PH,pumpHrsDay:PHD,pumpVS:PVS,poolSeasonStart:PSS,poolSeasonEnd:PSE,offSeasonTempF:OST,solarCoverGain:SCG,darkShell:DS}=P;
+const aF=L*W,pF=2*(L+W),wF=pF*D,sF=aF+wF,vG=L*W*D*7.48,wf=WE==="exposed"?1.4:WE==="sheltered"?.6:1,sa=DS?.85:.6;
+return M.map((m,mi)=>{const[aT,aRH,aW,sK,aH]=CL[m],d=DY[mi],inS=mi>=PSS&&mi<=PSE,tT=inS?TW:OST,eW=aW*wf;
+const Pw=sP(tT),Pa=sP(aT)*(aRH/100),eC=.089+.0782*eW,eRu=aF*eC*Math.max(0,Pw-Pa),eRc=eRu*.05,hU=24*(1-CP/100),hC=24*(CP/100);
+const evL=(eRu*hU+eRc*hC)*1040*d;const TwR=tT+459.67,TsR=(aT-20)+459.67;
+const rLu=.95*1.714e-9*aF*(Math.pow(TwR,4)-Math.pow(TsR,4)),rLc=rLu*(1/(1+CR*.3)),radL=(rLu*hU+rLc*hC)*d;
+const hCv=1+.3*eW,cLu=hCv*aF*Math.max(0,tT-aT),cLc=cLu*.1,conL=(cLu*hU+cLc*hC)*d;
+const cdL=(sF/SR)*Math.max(0,tT-55)*24*d,totL=Math.max(0,evL+radL+conL+cdL);
+const sBtu=sK*10.764*317.1*sa*aF,sG=sBtu*(1-CP/100)*d,sCE=SCG?sBtu*(CP/100)*.3*d:0;
+const cN=Math.max(0,aH-75),aDC=Math.min(.8,cN/25),a1R=A1*12e3*1.2,a2R=A2*12e3*1.2,fC=FE?ADP/100:0,aHD=cN>0?Math.min(14,6+cN*.4):0;
+const pSF=tT<88?1:Math.max(.3,1-(tT-88)/20),aHG=(a1R+a2R)*fC*aDC*aHD*pSF*d;
+const aBK=(A1+A2)*1.2,aSF=(FASP/100)*fC,aSK=aBK*aSF*aDC*aHD*d,aSD=aSK*ER;
+const wR=WT*12e3*1.25,wD=aDC*.8,wPP=WTP/100,wHG=WSE?wR*wPP*wD*aHD*d:0,wB=WDE?WBB*WBH*d:0;
+const totG=aHG+wHG+sG+sCE+wB,def=Math.max(0,totL-totG),sur=Math.max(0,totG-totL);
+const pKw=PVS?PH*.746*.15:PH*.746*.8,pCM=pKw*PHD*d*ER,dKwh=def/3412,eHC=(dKwh/3.5)*ER;
+const wCpB=WCC/(2e7*.7),wHC=def*wCpB,gEF=GHE/100,gCpB=GDR/(1e6*gEF),gHC=def*gCpB;
+return{month:m,inSeason:inS,targetTemp:tT,evapLoss:Math.round(evL/1e3),radLoss:Math.round(radL/1e3),convLoss:Math.round(conL/1e3),condLoss:Math.round(cdL/1e3),totalLoss:Math.round(totL/1e3),solarGain:Math.round((sG+sCE)/1e3),ashpGain:Math.round(aHG/1e3),wshpGain:Math.round(wHG/1e3),woodGain:Math.round(wB/1e3),totalGain:Math.round(totG/1e3),deficit:Math.round(def/1e3),surplus:Math.round(sur/1e3),pumpCost:Math.round(pCM*100)/100,elecHeatCost:Math.round(eHC*100)/100,woodHeatCost:Math.round(wHC*100)/100,gasHeatCost:Math.round(gHC*100)/100,acSavings:Math.round(aSD*100)/100,volGal:Math.round(vG)};
+});}
+
+function cH(mi,sbT){
+const{poolLength:L,poolWidth:W,avgDepth:D,waterTempF:TW,coverPct:CP,coverRValue:CR,shellInsulR:SR,windExposure:WE,fphEnabled:FE,ashp1Tons:A1,ashp2Tons:A2,ashpDesuperPct:ADP,wshpEnabled:WSE,wshpTons:WT,wshpToPoolPct:WTP,woodEnabled:WDE,woodBoilerBtu:WBB,woodBoilerHrsDay:WBH,darkShell:DS,useStartHr:uS,useEndHr:uE,nightSetbackEnabled:NS}=P;
+const m=M[mi],[aT,aRH,aW,sK,aH]=CL[m],aF=L*W,pF=2*(L+W),wAF=pF*D,sF=aF+wAF,vG=L*W*D*7.48,tM=vG*8.34;
+const wf=WE==="exposed"?1.4:WE==="sheltered"?.6:1,eW=aW*wf,sa=DS?.85:.6;
+const tA=(aH-aT)*1.1,tL=aT-tA*.4;
+const sProf=Array.from({length:24},(_,h)=>{if(h<6||h>20)return 0;const x=(h-13)/4;return Math.max(0,Math.exp(-x*x*.8))});
+const sSum=sProf.reduce((a,b)=>a+b,0),dSBtu=sK*10.764*317.1*sa*aF;
+const acProf=Array.from({length:24},(_,h)=>{const t=tL+tA*Math.sin((h-5)*Math.PI/18);return Math.min(1,Math.max(0,t-75)/25)});
+const a1R=A1*12e3*1.2,a2R=A2*12e3*1.2,fC=FE?ADP/100:0,wR=WT*12e3*1.25,wPP=WTP/100;
+const gT=h=>{if(!NS||sbT==null)return TW;const isU=uS<=uE?h>=uS&&h<uE:h>=uS||h<uE;const isPH=uS<=uE?h>=uS-2&&h<uS:h>=(uS-2+24)%24;return(isU||isPH)?TW:sbT};
+let pT=NS&&sbT!=null?sbT:TW;const hrs=[];let tHI=0,tHL=0;
+for(let h=0;h<24;h++){const ambT=tL+tA*Math.sin((h-5)*Math.PI/18),rh=aRH*(1+.15*Math.cos((h-4)*Math.PI/12));
+const hT=gT(h),isU=uS<=uE?h>=uS&&h<uE:h>=uS||h<uE,iC=!isU;
+const Pw=sP(pT),Pa=sP(ambT)*(rh/100),eC=.089+.0782*eW,eR=aF*eC*Math.max(0,Pw-Pa),evL=iC?eR*.05*1040:eR*1040;
+const TwR=pT+459.67,TsR=(ambT-20)+459.67,rLr=.95*1.714e-9*aF*(Math.pow(TwR,4)-Math.pow(TsR,4)),rL=iC?rLr*(1/(1+CR*.3)):rLr;
+const hCv=1+.3*eW,cLr=hCv*aF*Math.max(0,pT-ambT),cL=iC?cLr*.1:cLr;
+const cdL=(sF/SR)*Math.max(0,pT-55),hL=evL+rL+cL+cdL;
+const sG=iC?0:sSum>0?sProf[h]/sSum*dSBtu:0;
+const acD=acProf[h],sf=pT<88?1:Math.max(.3,1-(pT-88)/20);
+const fG=(a1R+a2R)*fC*acD*sf,wG=WSE?wR*wPP*acD*.8*sf:0;
+const wdG=WDE&&WBH>0?h<WBH?WBB:0:0;
+const hG=sG+fG+wG+wdG,net=hG-hL;tHI+=Math.max(0,hG);tHL+=hL;
+hrs.push({hr:h,time:`${String(h).padStart(2,'0')}:00`,poolTemp:Math.round(pT*10)/10,ambientT:Math.round(ambT*10)/10,target:Math.round(hT*10)/10,totalLoss:Math.round(hL),solarGain:Math.round(sG),fphGain:Math.round(fG),wshpGain:Math.round(wG),woodGain:Math.round(wdG),totalGain:Math.round(hG),netBtu:Math.round(net),isCovered:iC,isUseHr:isU});
+pT=Math.max(55,Math.min(105,pT+net/tM));}
+return{hours:hrs,totalHeatInput:tHI,totalHeatLoss:tHL};}
+
+const $=id=>document.getElementById(id);
+function el(t,a,c){const e=document.createElement(t);if(a)for(const[k,v]of Object.entries(a)){if(k.startsWith('on'))e.addEventListener(k.slice(2).toLowerCase(),v);else e.setAttribute(k,v)}if(c){if(Array.isArray(c))c.forEach(x=>{if(x)e.appendChild(typeof x==='string'?document.createTextNode(x):x)});else if(typeof c==='string')e.textContent=c;else e.appendChild(c)}return e}
+function ni(l,k,mn,mx,st,u){return el('div',{class:'rw'},[el('label',null,l),el('input',{type:'number',value:P[k],min:mn,max:mx,step:st||1,onInput:e=>{P[k]=parseFloat(e.target.value)||0;render()}}),u?el('span',{class:'u'},u):null])}
+function si(l,k,opts){const s=el('select',{onChange:e=>{P[k]=isNaN(e.target.value)?e.target.value:parseInt(e.target.value);render()}});opts.forEach(o=>{const op=el('option',{value:o[0]},o[1]);if(String(P[k])===String(o[0]))op.selected=true;s.appendChild(op)});return el('div',{class:'rw'},[el('label',null,l),s])}
+function ti(l,k){return el('div',{class:'tg',onClick:()=>{P[k]=!P[k];render()}},[el('div',{class:'tg-tr '+(P[k]?'on':'off')},[el('div',{class:'tg-th'})]),el('label',null,l)])}
+function sec(t,c,ch){const d=el('div',{class:'sec'});const h=el('div',{class:'sec-t'});h.textContent=t;if(c){h.style.color=c;h.style.borderBottomColor=c+'33'}d.appendChild(h);ch.forEach(x=>d.appendChild(x));return d}
+
+function bSb(){const s=$('sb');s.innerHTML='';
+s.appendChild(sec('Pool Dimensions',null,[ni('Length','poolLength',8,50,1,'ft'),ni('Width','poolWidth',6,25,1,'ft'),ni('Avg Depth','avgDepth',3,8,.5,'ft')]));
+s.appendChild(sec('Temperatures',null,[ni('In-Season','waterTempF',70,104,1,'°F'),ni('Off-Season','offSeasonTempF',40,70,1,'°F'),si('Season Start','poolSeasonStart',M.map((m,i)=>[i,m])),si('Season End','poolSeasonEnd',M.map((m,i)=>[i,m]))]));
+s.appendChild(sec('Cover & Insulation','#26a69a',[ni('Cover %','coverPct',0,100,5,'%'),ni('Cover R','coverRValue',0,20,1,'R'),ni('Shell R','shellInsulR',1,30,1,'R'),si('Wind','windExposure',[['sheltered','Sheltered'],['moderate','Moderate'],['exposed','Exposed']]),ti('Dark Shell','darkShell'),ti('Solar Cover','solarCoverGain')]));
+const fc=el('div',{class:P.fphEnabled?'':'dm'},[ni('Unit 1','ashp1Tons',0,10,.5,'ton'),ni('Unit 2','ashp2Tons',0,10,.5,'ton'),ni('Heat %','ashpDesuperPct',0,100,5,'%'),ni('AC Save','fphAcSavingsPct',0,50,5,'%')]);
+s.appendChild(sec('ASHP → FPH','#4fc3f7',[ti('FPH Installed','fphEnabled'),fc,el('div',{class:'ht'},P.fphEnabled?'HotSpot FPH: 100% condenser heat to pool.':'FPH disabled.')]));
+const wc=el('div',{class:P.wshpEnabled?'':'dm'},[ni('Capacity','wshpTons',0,10,.5,'ton'),ni('% to Pool','wshpToPoolPct',0,100,5,'%')]);
+s.appendChild(sec('WSHP → Pool','#00897b',[ti('WSHP Installed','wshpEnabled'),wc]));
+const wd=el('div',{class:P.woodEnabled?'':'dm'},[ni('Output','woodBoilerBtu',0,500000,10000,'BTU'),ni('Hrs/Day','woodBoilerHrsDay',0,24,1,'hrs'),ni('$/Cord','woodCordCost',50,500,25,'$')]);
+s.appendChild(sec('Wood Boiler','#ff7043',[ti('Wood Connected','woodEnabled'),wd]));
+const gc=el('div',{class:P.gasEnabled?'':'dm'},[ni('$/Dth','gasDthRate',1,30,.5,'$'),ni('Efficiency','gasHeaterEff',50,98,1,'%')]);
+s.appendChild(sec('Nat Gas','#ef5350',[ti('Gas Installed','gasEnabled'),gc]));
+s.appendChild(sec('Pump & Electric','#7e57c2',[ni('Elec Rate','elecRate',.01,.5,.01,'$/kWh'),ni('Pump HP','pumpHP',.5,3,.25,'HP'),ni('Pump Hrs','pumpHrsDay',4,24,1,'hrs'),ti('Variable Speed','pumpVS')]));}
+
+function render(){
+const data=cM(),sD=data.filter(d=>d.inSeason);
+const tL=sD.reduce((s,d)=>s+d.totalLoss,0),tG=sD.reduce((s,d)=>s+d.totalGain,0),tDef=sD.reduce((s,d)=>s+d.deficit,0);
+const tPump=sD.reduce((s,d)=>s+d.pumpCost,0),tElec=sD.reduce((s,d)=>s+d.elecHeatCost,0),tWood=sD.reduce((s,d)=>s+d.woodHeatCost,0);
+const tGas=sD.reduce((s,d)=>s+d.gasHeatCost,0),tACS=sD.reduce((s,d)=>s+d.acSavings,0);
+const cov=tL>0?Math.min(100,tG/tL*100):100;
+const aPct=tG>0?sD.reduce((s,d)=>s+d.ashpGain,0)/tG*100:0,wPct=tG>0?sD.reduce((s,d)=>s+d.wshpGain,0)/tG*100:0;
+const sPct=tG>0?sD.reduce((s,d)=>s+d.solarGain,0)/tG*100:0,wdPct=tG>0?sD.reduce((s,d)=>s+d.woodGain,0)/tG*100:0;
+const fm=n=>'$'+Math.round(n);
+
+$('hInf').textContent=`Pool: ${data[0].volGal.toLocaleString()} gal | ${P.poolLength}×${P.poolWidth} ft | Season: ${M[P.poolSeasonStart]}–${M[P.poolSeasonEnd]} | Target: ${P.waterTempF}°F / ${P.offSeasonTempF}°F off`;
+const bg=$('hBdg');bg.innerHTML='';
+[{on:P.fphEnabled,l:`FPH ${P.ashp1Tons}+${P.ashp2Tons}T`,c:'#4fc3f7'},{on:P.wshpEnabled,l:`WSHP ${P.wshpTons}T`,c:'#26a69a'},{on:P.woodEnabled,l:'Wood Boiler',c:'#ff7043'},{on:P.gasEnabled,l:'Nat Gas',c:'#ef5350'},{on:true,l:'Solar',c:'#fdd835'}].forEach(b=>{const s=el('span',null,b.l);s.style.cssText=b.on?`background:${b.c}22;color:${b.c};border:1px solid ${b.c}44`:'background:#1a2332;color:#3a4a5a;border:1px solid #2a3a4a;text-decoration:line-through';bg.appendChild(s)});
+
+const kps=$('kps');kps.innerHTML='';
+[{l:'Season Loss',v:`${(tL/1e3).toFixed(1)}M`,c:'#ef5350'},{l:'Captured',v:`${(tG/1e3).toFixed(1)}M`,c:'#26a69a'},{l:'Coverage',v:`${cov.toFixed(0)}%`,c:cov>=90?'#4caf50':cov>=60?'#ffa726':'#ef5350'},{l:'Deficit',v:`${(tDef/1e3).toFixed(1)}M`,c:tDef>0?'#ff7043':'#4caf50'},{l:'Pump Cost',v:fm(tPump),c:'#7e57c2'},{l:'AC Savings',v:'-'+fm(tACS),c:'#4caf50',s:P.fphAcSavingsPct+'% gain'},{l:'Net Cost',v:fm(Math.max(0,tPump+tElec-tACS)),c:'#ffa726',s:'Season total'}].forEach(k=>{const d=el('div',{class:'kp'});d.style.borderColor=k.c+'22';d.innerHTML=`<div class="kl">${k.l}</div><div class="kv" style="color:${k.c}">${k.v}</div>${k.s?'<div class="ks">'+k.s+'</div>':''}`;kps.appendChild(d)});
+
+const sb=$('sbar');sb.innerHTML='<div class="st">Heat Source Contribution (Season)</div>';
+const bt=el('div',{class:'btr'});
+[{p:sPct,c:'#fdd835',l:'Solar'},{p:aPct,c:'#4fc3f7',l:'FPH'},{p:wPct,c:'#26a69a',l:'WSHP'},{p:wdPct,c:'#ff7043',l:'Wood'}].filter(s=>s.p>0).forEach(s=>{const g=el('div',{class:'bsg'});g.style.width=s.p+'%';g.style.background=s.c;g.textContent=s.p>8?s.l+' '+s.p.toFixed(0)+'%':'';bt.appendChild(g)});
+sb.appendChild(bt);
+
+const tabs=$('tabs');tabs.innerHTML='';
+[['balance','Thermal Balance'],['losses','Loss Breakdown'],['daily','Daily Profile'],['cost','Operating Cost'],['fuel','Fuel Compare'],['table','Data Table']].forEach(([id,lb])=>{const b=el('div',{class:'tab'+(aTab===id?' act':''),onClick:()=>{aTab=id;render()}},lb);tabs.appendChild(b)});
+
+const ca=$('ca');ca.innerHTML='';Object.values(ch).forEach(c=>{try{c.destroy()}catch(e){}});ch={};
+
+if(aTab==='balance'){const d=el('div',{class:'crd'});d.innerHTML='<h3>Monthly Heat Balance (kBTU)</h3>';const cv=el('canvas');d.appendChild(cv);ca.appendChild(d);
+ch.b=new Chart(cv,{type:'bar',data:{labels:M,datasets:[{label:'Solar',data:data.map(d=>d.solarGain),backgroundColor:'#fdd835',stack:'g'},{label:'FPH',data:data.map(d=>d.ashpGain),backgroundColor:'#4fc3f7',stack:'g'},{label:'WSHP',data:data.map(d=>d.wshpGain),backgroundColor:'#26a69a',stack:'g'},{label:'Wood',data:data.map(d=>d.woodGain),backgroundColor:'#ff7043',stack:'g'},{label:'Loss',data:data.map(d=>d.totalLoss),type:'line',borderColor:'#ef5350',borderWidth:2.5,pointRadius:3,fill:false}]},options:{responsive:true,plugins:{legend:{labels:{color:'#5a7a94',font:{size:10}}}},scales:{x:{ticks:{color:'#5a7a94'}},y:{ticks:{color:'#5a7a94',callback:v=>v+'k'}}}}});}
+
+if(aTab==='losses'){const d=el('div',{class:'crd'});d.innerHTML='<h3>Loss Breakdown (kBTU)</h3>';const cv=el('canvas');d.appendChild(cv);ca.appendChild(d);
+ch.l=new Chart(cv,{type:'bar',data:{labels:M,datasets:[{label:'Evap',data:data.map(d=>d.evapLoss),backgroundColor:'#ef5350',stack:'l'},{label:'Radiation',data:data.map(d=>d.radLoss),backgroundColor:'#ff7043',stack:'l'},{label:'Convection',data:data.map(d=>d.convLoss),backgroundColor:'#ffa726',stack:'l'},{label:'Conduction',data:data.map(d=>d.condLoss),backgroundColor:'#78909c',stack:'l'}]},options:{responsive:true,plugins:{legend:{labels:{color:'#5a7a94',font:{size:10}}}},scales:{x:{ticks:{color:'#5a7a94'}},y:{ticks:{color:'#5a7a94',callback:v=>v+'k'}}}}});}
+
+if(aTab==='daily'){
+const cb=el('div',{class:'ctrlbar'});
+// Month selector
+const ms=el('select',{onChange:e=>{P.profileMonth=parseInt(e.target.value);render()}});
+for(let i=P.poolSeasonStart;i<=P.poolSeasonEnd;i++){const o=el('option',{value:i},M[i]);if(P.profileMonth===i)o.selected=true;ms.appendChild(o)}
+cb.appendChild(el('span',null,'Month:'));cb.appendChild(ms);
+// Use window
+const us=el('select',{onChange:e=>{P.useStartHr=parseInt(e.target.value);render()}});
+for(let i=0;i<24;i++){const o=el('option',{value:i},String(i).padStart(2,'0')+':00');if(P.useStartHr===i)o.selected=true;us.appendChild(o)}
+const ue=el('select',{onChange:e=>{P.useEndHr=parseInt(e.target.value);render()}});
+for(let i=0;i<24;i++){const o=el('option',{value:i},String(i).padStart(2,'0')+':00');if(P.useEndHr===i)o.selected=true;ue.appendChild(o)}
+cb.appendChild(el('span',null,'Use:'));cb.appendChild(us);cb.appendChild(el('span',null,'to'));cb.appendChild(ue);
+// Night setback toggle
+const nst=el('div',{class:'tg',style:'margin:0',onClick:()=>{P.nightSetbackEnabled=!P.nightSetbackEnabled;render()}},[el('div',{class:'tg-tr '+(P.nightSetbackEnabled?'on':'off')},[el('div',{class:'tg-th'})]),el('label',null,'Setback')]);
+cb.appendChild(nst);
+if(P.nightSetbackEnabled){cb.appendChild(el('span',null,'to:'));const ni2=el('input',{type:'number',value:P.nightSetbackTemp,min:60,max:88,step:1,style:'width:45px',onInput:e=>{P.nightSetbackTemp=parseFloat(e.target.value)||80;render()}});cb.appendChild(ni2);cb.appendChild(el('span',null,'°F'))}
+ca.appendChild(cb);
+
+const prof=cH(P.profileMonth,null),profSB=P.nightSetbackEnabled?cH(P.profileMonth,P.nightSetbackTemp):null;
+
+// Temp chart
+const d1=el('div',{class:'crd'});d1.innerHTML=`<h3>24-Hour Pool Temperature — ${M[P.profileMonth]}</h3><div class="csub">${P.nightSetbackEnabled?`Blue = constant ${P.waterTempF}°F | Orange = setback to ${P.nightSetbackTemp}°F`:`Pool drifts with gains/losses from ${P.waterTempF}°F start`}</div>`;
+const cv1=el('canvas');d1.appendChild(cv1);ca.appendChild(d1);
+const ds1=[{label:'Pool Temp',data:prof.hours.map(h=>h.poolTemp),borderColor:'#4fc3f7',borderWidth:2.5,tension:.3,fill:false,pointRadius:0},{label:'Ambient',data:prof.hours.map(h=>h.ambientT),borderColor:'#78909c',borderWidth:1.5,borderDash:[5,5],tension:.3,fill:false,pointRadius:0},{label:'Target',data:prof.hours.map(h=>h.target),borderColor:'#fdd835',borderWidth:1,borderDash:[3,3],tension:0,fill:false,pointRadius:0}];
+if(profSB)ds1.push({label:'Setback',data:profSB.hours.map(h=>h.poolTemp),borderColor:'#ff7043',borderWidth:2,borderDash:[6,3],tension:.3,fill:false,pointRadius:0});
+ch.t=new Chart(cv1,{type:'line',data:{labels:prof.hours.map(h=>h.time),datasets:ds1},options:{responsive:true,plugins:{legend:{labels:{color:'#5a7a94',font:{size:10}}}},scales:{x:{ticks:{color:'#5a7a94',maxRotation:0,autoSkip:true,maxTicksLimit:12}},y:{ticks:{color:'#5a7a94',callback:v=>v+'°F'}}}}});
+
+// Use window bar
+const uw=el('div',{class:'uwind'});for(let h=0;h<24;h++){const isU=P.useStartHr<=P.useEndHr?h>=P.useStartHr&&h<P.useEndHr:h>=P.useStartHr||h<P.useEndHr;const c=el('div');c.style.background=isU?'#4fc3f722':'#1a233244';c.style.color=isU?'#4fc3f7':'#3a4a5a';c.textContent=h%3===0?h:'';uw.appendChild(c)}
+const uwl=el('div',{style:'font-size:8px;color:#5a7a94;text-align:center;margin-top:2px;margin-bottom:10px'});uwl.textContent='Highlighted = uncovered (swimming) | Dark = covered';
+ca.appendChild(uw);ca.appendChild(uwl);
+
+// Hourly gains/losses
+const d2=el('div',{class:'crd'});d2.innerHTML='<h3>Hourly Gains vs Losses (BTU/hr)</h3>';const cv2=el('canvas');d2.appendChild(cv2);ca.appendChild(d2);
+ch.h=new Chart(cv2,{type:'bar',data:{labels:prof.hours.map(h=>h.time),datasets:[{label:'FPH',data:prof.hours.map(h=>h.fphGain),backgroundColor:'#4fc3f7',stack:'g'},{label:'WSHP',data:prof.hours.map(h=>h.wshpGain),backgroundColor:'#26a69a',stack:'g'},{label:'Solar',data:prof.hours.map(h=>h.solarGain),backgroundColor:'#fdd835',stack:'g'},{label:'Wood',data:prof.hours.map(h=>h.woodGain),backgroundColor:'#ff7043',stack:'g'},{label:'Loss',data:prof.hours.map(h=>h.totalLoss),type:'line',borderColor:'#ef5350',borderWidth:2,pointRadius:0,fill:false}]},options:{responsive:true,plugins:{legend:{labels:{color:'#5a7a94',font:{size:9}}}},scales:{x:{ticks:{color:'#5a7a94',maxRotation:0,autoSkip:true,maxTicksLimit:12}},y:{ticks:{color:'#5a7a94',callback:v=>v>=1e3?(v/1e3).toFixed(0)+'k':v}}}}});
+
+// Setback savings
+if(P.nightSetbackEnabled){
+const sbd=el('div',{class:'crd',style:'background:#132d46;border-color:#1a4060'});
+sbd.innerHTML=`<h3 style="color:#ff7043">Night Setback: ${P.waterTempF}°F → ${P.nightSetbackTemp}°F outside ${P.useStartHr}:00–${P.useEndHr}:00</h3><div class="csub">Lower pool temp when not swimming reduces overnight losses. Pre-heats 2 hrs before use window.</div>`;
+const sg=el('div',{class:'sbcards'});sg.style.gridTemplateColumns=`repeat(${P.poolSeasonEnd-P.poolSeasonStart+1},1fr)`;
+let totalGasSaved=0;
+for(let mi=P.poolSeasonStart;mi<=P.poolSeasonEnd;mi++){const c1=cH(mi,null),c2=cH(mi,P.nightSetbackTemp);
+const saved=c1.totalHeatLoss-c2.totalHeatLoss,savedMo=saved*DY[mi];
+const gS=savedMo/1e3*(P.gasDthRate/(1e6*P.gasHeaterEff/100));totalGasSaved+=gS;
+const c=el('div',{class:'sbc'});c.innerHTML=`<div class="sm">${M[mi]}</div><div class="sv" style="color:${saved>0?'#4caf50':'#ef5350'}">${saved>0?'−':''}${Math.abs(Math.round(saved/1e3))}k</div><div class="ss">BTU/day</div><div style="font-size:10px;font-weight:700;color:#4caf50;margin-top:2px">$${Math.round(gS)}/mo</div><div class="ss">gas avoided</div>`;
+sg.appendChild(c)}
+sbd.appendChild(sg);
+sbd.innerHTML+=`<div style="font-size:10px;color:#78909c;margin-top:10px;font-style:italic">Season savings: ~$${Math.round(totalGasSaved)} in gas costs.</div>`;
+ca.appendChild(sbd);
+}else{const nb=el('div',{class:'crd',style:'background:#132d46;border-color:#1a4060'});nb.innerHTML='<h3 style="color:#4fc3f7">Night Setback Analysis</h3><div class="csub">Toggle "Setback" above to compare constant temp vs lowering outside use window. Shows overnight savings vs reheat cost.</div>';ca.appendChild(nb)}}
+
+if(aTab==='cost'){const d=el('div',{class:'crd'});d.innerHTML='<h3>Operating Cost (In-Season) — Pump + AC Savings</h3>';const cv=el('canvas');d.appendChild(cv);ca.appendChild(d);
+const cD=sD;
+ch.c=new Chart(cv,{type:'bar',data:{labels:cD.map(d=>d.month),datasets:[{label:'Pump $',data:cD.map(d=>d.pumpCost),backgroundColor:'#7e57c2'},{label:'AC Savings $',data:cD.map(d=>-d.acSavings),backgroundColor:'#4caf50'}]},options:{responsive:true,plugins:{legend:{labels:{color:'#5a7a94',font:{size:10}}}},scales:{x:{ticks:{color:'#5a7a94'}},y:{ticks:{color:'#5a7a94',callback:v=>'$'+v}}}}});
+d.innerHTML+=`<div style="font-size:10px;color:#5a7a94;margin-top:8px">Pump ${fm(tPump)} − AC savings ${fm(tACS)} = <strong style="color:#fff">Net ${fm(Math.max(0,tPump-tACS))}/season</strong></div>`}
+
+if(aTab==='fuel'){const d=el('div',{class:'crd'});d.innerHTML='<h3>Deficit Cost by Fuel Source</h3><div class="csub">What it costs to cover remaining deficit using each fuel alone. Priority: FPH → WSHP → Wood → Gas.</div>';
+const cv=el('canvas');d.appendChild(cv);
+ch.f=new Chart(cv,{type:'bar',data:{labels:sD.map(d=>d.month),datasets:[{label:'Elec HP',data:sD.map(d=>d.elecHeatCost),backgroundColor:'#7e57c2'},{label:'Wood',data:sD.map(d=>d.woodHeatCost),backgroundColor:'#ff7043'},{label:'Nat Gas',data:sD.map(d=>d.gasHeatCost),backgroundColor:'#ef5350'}]},options:{responsive:true,plugins:{legend:{labels:{color:'#5a7a94',font:{size:10}}}},scales:{x:{ticks:{color:'#5a7a94'}},y:{ticks:{color:'#5a7a94',callback:v=>'$'+v}}}}});
+const fc=el('div',{class:'fcs'});
+[{l:'Elec HP (COP 3.5)',v:tElec,c:'#7e57c2',r:'$'+P.elecRate+'/kWh'},{l:'Wood Boiler',v:tWood,c:'#ff7043',r:'$'+P.woodCordCost+'/cord'},{l:'Nat Gas',v:tGas,c:'#ef5350',r:'$'+P.gasDthRate+'/Dth @'+P.gasHeaterEff+'%'}].forEach(f=>{const c=el('div',{class:'fc'});c.style.border=`1px solid ${f.c}33`;c.innerHTML=`<div class="fl">${f.l}</div><div class="fv" style="color:${f.c}">$${Math.round(f.v)}</div><div class="fr">${f.r}</div>`;fc.appendChild(c)});
+d.appendChild(fc);
+d.innerHTML+=`<div style="font-size:10px;color:#78909c;margin-top:10px;font-style:italic">Gas: ~$${(P.gasDthRate/(P.gasHeaterEff/100)/10).toFixed(2)}/therm | Wood: ~$${(P.woodCordCost/(2e7*.7)*1e5).toFixed(2)}/therm | Elec HP: ~$${(P.elecRate/3.5*29.3).toFixed(2)}/therm</div>`;
+ca.appendChild(d)}
+
+if(aTab==='table'){const d=el('div',{class:'crd',style:'overflow-x:auto'});const t=el('table');
+const hd=el('thead');const hr=el('tr');['Mo','°F','Evap','Rad','Conv','Cond','LOSS','Solar','FPH','WSHP','Wood','GAIN','Net','Pump$','Gas$','AC$'].forEach(h=>{hr.appendChild(el('th',null,h))});hd.appendChild(hr);t.appendChild(hd);
+const tb=el('tbody');data.forEach(r=>{const tr=el('tr',{class:r.inSeason?'is':'os'});
+const vs=[r.month,r.targetTemp,r.evapLoss,r.radLoss,r.convLoss,r.condLoss,r.totalLoss,r.solarGain,r.ashpGain,r.wshpGain,r.woodGain,r.totalGain,r.deficit>0?r.deficit:'+'+r.surplus,'$'+r.pumpCost.toFixed(0),'$'+r.gasHeatCost.toFixed(0),'-$'+r.acSavings.toFixed(0)];
+const cs=[null,'#4fc3f7','#ef5350','#ff7043','#ffa726','#78909c','#ef5350','#fdd835','#4fc3f7','#26a69a','#ff7043','#26a69a',r.deficit>0?'#e53935':'#4caf50','#7e57c2','#ef5350','#4caf50'];
+vs.forEach((v,i)=>{const td=el('td',null,String(v));if(cs[i])td.style.color=cs[i];if(i===0){td.style.fontWeight='700';td.style.textAlign='left'}if(i===6||i===11)td.style.fontWeight='700';tr.appendChild(td)});
+tb.appendChild(tr)});t.appendChild(tb);d.appendChild(t);ca.appendChild(d)}
+
+const n=$('nts');n.innerHTML=`<h3>Scenario Guide</h3>
+<p><strong style="color:#fff">Phase 1 (Now):</strong> FPH ON, WSHP OFF, Wood OFF, Gas ON. Two ASHPs (5T + 3.5T) with HotSpot FPH + gas backup.</p>
+<p><strong style="color:#fff">Phase 2 (+ Wood):</strong> Toggle Wood ON, 2-3 hrs/day. Displaces gas in May/Oct.</p>
+<p><strong style="color:#fff">Phase 3 (+ WSHP):</strong> Toggle WSHP ON, FPH Unit 2 → 0T. 5T WSHP replaces 3.5T ASHP upstairs.</p>
+<p><strong style="color:#e53935">Saturation:</strong> Above ~88°F, heat capture efficiency decreases. Your 88°F target is at the knee.</p>
+<p><strong style="color:#fdd835">Evaporation:</strong> #1 loss. Cover % = largest single impact. Utah elevation + low humidity amplifies.</p>
+<p style="margin-top:10px;color:#5a7a94;font-size:9px">Pool Thermal Model v3.0 — Weber County, UT — RCB Pool Project</p>`}
+
+bSb();render();
+</script>
+</body>
+</html>
